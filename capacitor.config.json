@@ -1,0 +1,6 @@
+{
+  "appId": "id.ppih.nabd",
+  "appName": "Nabḍ Arab Medis",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

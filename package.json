@@ -1,0 +1,19 @@
+{
+  "name": "nabd-arab-medis",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nabḍ: latihan bahasa Arab medis untuk petugas kesehatan PPIH (bungkus Android dari PWA)",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "aab:release": "cap sync android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/local-notifications": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

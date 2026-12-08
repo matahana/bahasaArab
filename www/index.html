@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nabḍ Arab Medis</title>
+<meta name="claude:search" content="Aplikasi latihan bahasa Arab medis untuk petugas kesehatan haji, bergaya permainan belajar bahasa harian. Pengguna menyelesaikan pelajaran pendek berisi soal pilihan, susun kalimat, pasangkan kata, dan dengar audio, lalu mengumpulkan XP, streak, dan denyut. Ada peta unit, sesi review berjarak, dan kamus frase dengan teks Arab, transliterasi, dan arti per kata.">
+<meta name="theme-color" content="#0B4F6C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hangat tapi klinis, seperti kartu saku petugas kesehatan; umpan balik singkat dan jelas.
+   IDEA: kartu triase + garis EKG: setiap pelajaran adalah denyut, jalur unit adalah strip monitor.
+   PICTURE: maskot Nabdi (jantung bergaris EKG) dan jalur unit berliku sebagai peta utama.
+   COLOUR and TYPE: putih, biru-teal medis #0B4F6C, aksen merah denyut #E5484D; Plus Jakarta Sans + Noto Naskh Arabic.
+   LAYOUT: satu kolom ponsel maks 560px, bilah status atas, navigasi bawah, layar pelajaran penuh. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b161d);--panel:light-dark(#f2f7f9,#13232d);--line:light-dark(#d6e3e9,#24384480);
+--ink:light-dark(#0d1b22,#e9f2f5);--mute:light-dark(#53666f,#9fb4bd);
+--teal:light-dark(#0B4F6C,#5cc3e6);--teal2:light-dark(#0e6a8f,#86d6f0);--tealbg:light-dark(#e3f1f7,#123747);--fill:light-dark(#0B4F6C,#11709a);
+--red:#E5484D;--redbg:light-dark(#fde8e8,#3a1618);--ok:light-dark(#127a52,#4fd39c);--okbg:light-dark(#e2f6ec,#0f3324);
+--gold:light-dark(#b7791f,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal2);outline-offset:2px}
+.ar{font-family:"Noto Naskh Arabic","Amiri","Scheherazade New","Geeza Pro",serif;direction:rtl;unicode-bidi:isolate;line-height:1.7}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:var(--teal);margin-right:auto}
+.stat{display:flex;align-items:center;gap:5px;font-weight:800;font-size:15px;white-space:nowrap}
+.stat svg{width:22px;height:22px}
+main{flex:1;padding:16px 16px 96px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center}
+nav.tabs div{display:flex;max-width:560px;width:100%}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 4px 14px;font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
+nav.tabs button[aria-current=true]{color:var(--teal)}
+nav.tabs svg{width:24px;height:24px}
+h1{font-size:28px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 16px}
+.hero{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:var(--tealbg);border-radius:20px;padding:14px 16px;margin-bottom:18px}
+.goal{height:12px;border-radius:9px;background:light-dark(#fff,#0b161d);overflow:hidden;margin-top:8px}
+.goal i{display:block;height:100%;background:var(--fill);border-radius:9px;transition:width .4s}
+.unit{margin:22px 0 8px;border-radius:18px;padding:14px 16px;color:#fff;background:var(--fill)}
+.unit.locked{background:light-dark(#8aa1ab,#2b3f4a)}
+.unit b{display:block;font-size:18px}
+.unit span{font-size:14px;opacity:.9}
+.path{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px 0}
+.node{width:72px;height:66px;border-radius:50%;border:0;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;background:var(--fill);box-shadow:0 7px 0 light-dark(#073247,#0a4560);transition:transform .1s}
+.node:active{transform:translateY(5px);box-shadow:0 2px 0 light-dark(#073247,#0a4560)}
+.node.done{background:var(--gold);box-shadow:0 7px 0 light-dark(#8a5a12,#b08a2a)}
+.node.locked{background:light-dark(#dfe7eb,#22343e);color:var(--mute);box-shadow:0 7px 0 light-dark(#c3d0d6,#18262e);cursor:not-allowed}
+.node.check{border-radius:18px;width:84px}
+.node svg{width:30px;height:30px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px 18px;font-weight:800;font-size:16px;background:var(--fill);color:#fff;box-shadow:0 5px 0 light-dark(#073247,#0a4560);min-height:52px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 light-dark(#073247,#0a4560)}
+.btn[disabled]{background:light-dark(#dfe7eb,#22343e);color:var(--mute);box-shadow:none;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--teal);box-shadow:none;border:2px solid var(--line)}
+.btn.red{background:var(--red);box-shadow:0 5px 0 #a3262b}
+.card{border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px;background:var(--bg)}
+.row{display:flex;gap:10px;align-items:center}
+/* lesson */
+.lesson{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
+.lhead{display:flex;align-items:center;gap:12px;padding:14px 16px;max-width:560px;width:100%;margin:0 auto}
+.x{border:0;background:none;width:44px;height:44px;border-radius:12px;font-size:26px;color:var(--mute)}
+.bar{flex:1;height:14px;border-radius:9px;background:var(--panel);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);border-radius:9px;transition:width .3s}
+.lbody{flex:1;overflow:auto;padding:8px 16px 16px;max-width:560px;width:100%;margin:0 auto}
+.q{font-size:22px;font-weight:800;margin:6px 0 14px;text-wrap:balance}
+.prompt{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px}
+.bubble{border:2px solid var(--line);border-radius:16px;padding:10px 14px;flex:1}
+.bubble .ar{font-size:30px}
+.tr{color:var(--mute);font-size:15px;font-style:italic}
+.opts{display:grid;gap:10px}
+.opt{border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--bg);padding:12px 14px;text-align:start;min-height:56px;font-size:17px}
+.opt .ar{font-size:24px;display:block;text-align:right}
+.opt[aria-pressed=true]{border-color:var(--teal2);background:var(--tealbg)}
+.opt.good{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--red);background:var(--redbg)}
+.opt[disabled]{cursor:default}.opt[disabled]:not(.good):not(.bad){opacity:.45}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ans{min-height:76px;border-bottom:2px solid var(--line);margin-bottom:18px;padding:8px 0;direction:rtl;justify-content:flex-start}
+.tile{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--bg);padding:4px 12px;text-align:center;min-height:48px}
+.tile .ar{font-size:22px;display:block}
+.tile small{display:block;font-size:12px;color:var(--mute);direction:ltr}
+.tile.used{visibility:hidden}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .opt{text-align:center;font-size:15px}
+.match .opt .ar{text-align:center;font-size:22px}
+.intro{border-radius:20px;background:var(--tealbg);padding:18px;text-align:center}
+.intro .ar{font-size:40px;display:block}
+.words{list-style:none;padding:0;margin:12px 0 0;text-align:start}
+.words li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.words b{min-width:7.5em;color:var(--teal)}
+.speak{border:0;background:var(--fill);color:#fff;width:52px;height:52px;border-radius:14px;flex:none;display:grid;place-items:center}
+.speak svg{width:26px;height:26px}
+.speak.big{width:96px;height:96px;border-radius:24px;margin:8px auto 18px}
+.speak.big svg{width:46px;height:46px}
+.foot{border-top:2px solid var(--line);padding:14px 16px 22px}
+.foot>div{max-width:560px;margin:0 auto}
+.foot.good{background:var(--okbg);border-color:transparent}
+.foot.bad{background:var(--redbg);border-color:transparent}
+.fb{font-weight:800;font-size:19px;margin-bottom:4px}
+.foot.good .fb{color:var(--ok)}.foot.bad .fb{color:var(--red)}
+.fbx{font-size:15px;margin-bottom:12px}
+.fbx .ar{font-size:22px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);border:0;background:none;padding:6px 0;min-height:44px}
+.sw{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.on .sw{background:var(--fill)}.on .sw::after{left:19px}
+.hideTr .tr,.hideTr .tile small{display:none}
+.end{text-align:center;padding-top:24px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+.kpi{border:2px solid var(--line);border-radius:16px;padding:10px 6px}
+.kpi b{display:block;font-size:24px}
+.kpi span{font-size:13px;color:var(--mute)}
+input[type=search]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.chip{border:2px solid var(--line);border-radius:999px;background:var(--bg);padding:6px 12px;font-size:14px;white-space:nowrap;min-height:40px}
+.chip{flex:none}.chip[aria-pressed=true]{background:var(--fill);color:#fff;border-color:var(--fill)}
+.entry .ar{font-size:26px;text-align:right}
+.entry .id{font-weight:700}
+.entry details{font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+.beat{animation:beat 1.2s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes beat{0%,60%,100%{transform:scale(1)}20%{transform:scale(1.08)}40%{transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){.beat{animation:none}*{transition:none!important}}
+@media (max-width:380px){.q{font-size:19px}.bubble .ar{font-size:26px}h1{font-size:24px}.hero{grid-template-columns:72px 1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><use href="#nabdi-mini"/></svg>Nabḍ</div>
+    <div class="stat" title="Streak harian"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z" fill="#f08c2e"/></svg><span id="sStreak">0</span></div>
+    <div class="stat" title="XP total"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--gold)"/></svg><span id="sXp">0</span></div>
+    <div class="stat" title="Denyut (nyawa)"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="var(--red)"/><path d="M5 12h4l1.5-3 2 6 1.5-3H19" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="sHearts">5</span></div>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" aria-label="Navigasi utama"><div>
+    <button data-tab="belajar" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Belajar</button>
+    <button data-tab="ulang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>Ulang</button>
+    <button data-tab="kamus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Kamus</button>
+    <button data-tab="profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
+  </div></nav>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="nabdi" viewBox="0 0 120 120">
+      <ellipse cx="60" cy="110" rx="30" ry="5" fill="#000" opacity=".12"/>
+      <path d="M60 104C30 84 10 66 10 42 10 26 22 14 37 14c10 0 18 5 23 13 5-8 13-13 23-13 15 0 27 12 27 28 0 24-20 42-50 62z" fill="#E5484D"/>
+      <path d="M26 28c4-6 10-8 16-7" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".55"/>
+      <path d="M18 62h22l6-12 9 26 7-18 5 4h35" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="45" cy="42" r="8" fill="#fff"/><circle cx="75" cy="42" r="8" fill="#fff"/>
+      <circle cx="47" cy="43" r="4" fill="#0d1b22"/><circle cx="77" cy="43" r="4" fill="#0d1b22"/>
+      <path d="M93 18c6 2 10 7 10 13" stroke="#0B4F6C" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <circle cx="103" cy="33" r="4.5" fill="#0B4F6C"/>
+    </symbol>
+    <symbol id="nabdi-mini" viewBox="0 0 64 64">
+      <path d="M32 56C16 45 5 36 5 23 5 14 11 8 19 8c6 0 10 3 13 7 3-4 7-7 13-7 8 0 14 6 14 15 0 13-11 22-27 33z" fill="#E5484D"/>
+      <path d="M10 33h11l3-6 5 13 4-9 3 2h18" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+{
+/* ===== Konten: diambil dari Panduan Frase Medis Haji 2027 v0.2 dan materi MAI 26 Nov sampai 8 Des 2026 ===== */
+/* item: [arab, transliterasi, indonesia, arti per kata (a=b · c=d), hijazi arab, hijazi translit] */
+const UNITS=[
+{id:0,t:"Telinga Hijazi",d:"Kata tanya dan ungkapan Fusha ↔ 'Ammiyyah Saudi",src:"Pedoman 'Ammiyyah Saudi, 4 Des",items:[
+["ماذا","mādzā","apa","mādzā = apa (Fusha)","إيش","ēsy"],
+["أين","aina","di mana","aina = di mana (Fusha)","فين","fēn"],
+["متى","matā","kapan","matā = kapan (Fusha)","امتى","imta"],
+["كيف","kaifa","bagaimana","kaifa = bagaimana (Fusha)","كيف","kēf"],
+["الآن","al-ān","sekarang","al-ān = sekarang (Fusha)","دحين","daḥīn"],
+["نعم","naʿam","ya","naʿam = ya (Fusha)","إيوه","aiwah"],
+["حسنًا","ḥasanan","baik / oke","ḥasanan = baik (Fusha)","تمام","tamām"],
+["لا أفهم","lā afham","saya tidak paham","lā = tidak · afham = saya paham","ما أفهم","mā afham"]]},
+{id:1,t:"Sapaan dan perkenalan",d:"Membangun kepercayaan dalam tiga kalimat pertama",src:"Panduan §1, materi 26 Nov dan 4 Des",items:[
+["السلام عليكم","as-salāmu ʿalaikum","Assalamualaikum","as-salāmu = keselamatan · ʿalai- = atas · -kum = kalian"],
+["أنا طبيب من إندونيسيا","anā ṭabīb min Indūnīsiyā","Saya dokter dari Indonesia","anā = saya · ṭabīb = dokter · min = dari"],
+["أنا ممرض","anā mumarriḍ","Saya perawat","anā = saya · mumarriḍ = perawat (akar m-r-ḍ, sakit)"],
+["لا تخف","lā takhaf","Jangan takut","lā = jangan · takhaf = (engkau) takut"],
+["نحن هنا لمساعدتك","naḥnu hunā li-musāʿadatik","Kami di sini untuk membantu Anda","naḥnu = kami · hunā = di sini · li- = untuk · musāʿadah = bantuan · -ka = kamu"],
+["ما اسمك؟","mā ismuk?","Siapa nama Anda?","mā = apa · ism = nama · -ka = kamu","إيش اسمك؟","ēsy ismak?"],
+["كم عمرك؟","kam ʿumruk?","Berapa umur Anda?","kam = berapa · ʿumr = umur · -ka = kamu"],
+["أعد من فضلك","aʿid min faḍlik","Tolong ulangi","aʿid = ulangi · min faḍlik = dari kemurahanmu (= tolong)"]]},
+{id:4,t:"Triase dan tanda vital",d:"Perintah ke pasien dan istilah ABCDE",src:"Panduan §2",items:[
+["ما المشكلة؟","mā al-musykilah?","Apa keluhan Anda?","mā = apa · musykilah = masalah","إيش فيك؟","ēsy fīk?"],
+["افتح عينيك","iftaḥ ʿainaik","Buka mata Anda","iftaḥ = bukalah · ʿainain = dua mata · -ka = milikmu"],
+["اضغط على يدي","iḍghaṭ ʿalā yadī","Genggam tangan saya","iḍghaṭ = tekanlah · ʿalā = pada · yad = tangan · -ī = saya"],
+["خذ نفسًا عميقًا","khudz nafasan ʿamīqan","Tarik napas dalam","khudz = ambillah · nafas = napas · ʿamīq = dalam"],
+["أين الألم؟","aina al-alam?","Di mana sakitnya?","aina = di mana · alam = nyeri","فين الألم؟","fēn al-alam?"],
+["منذ متى؟","mundzu matā?","Sejak kapan?","mundzu = sejak · matā = kapan","من امتى؟","min imta?"],
+["لا تتحرك","lā tataḥarrak","Jangan bergerak","lā = jangan · tataḥarrak = (engkau) bergerak"],
+["ضغط الدم","ḍaghṭ ad-dam","tekanan darah","ḍaghṭ = tekanan · dam = darah"],
+["النبض","an-nabḍ","nadi","nabḍ = denyut"],
+["فاقد الوعي","fāqid al-waʿy","tidak sadar","fāqid = yang kehilangan · waʿy = kesadaran"]]},
+{id:5,t:"Keluhan dan pola kalimat",d:"ʿindī …, asyʿuru bi …, dan enam pola inti",src:"Review Percakapan 7 Des, Kesehatan 8 Des, Panduan §3",items:[
+["عندي صداع","ʿindī ṣudāʿ","Saya sakit kepala","ʿindī = pada saya (saya punya) · ṣudāʿ = sakit kepala"],
+["عنده حمى","ʿindahu ḥummā","Dia demam","ʿinda = pada · -hu = dia · ḥummā = demam","عنده حرارة","ʿandu ḥarārah"],
+["أشعر بالدوار","asyʿuru bid-duwār","Saya merasa pusing","asyʿuru = saya merasa · bi- = dengan · duwār = pusing","أحس بدوخة","aḥiss bi-dawkhah"],
+["ضيق تنفس","ḍīq tanaffus","sesak napas","ḍīq = sempit · tanaffus = bernapas"],
+["سعال","suʿāl","batuk","suʿāl = batuk","كحة","kuḥḥah"],
+["إسهال","ishāl","diare","akar s-h-l = mudah, lancar"],
+["ألم في البطن","alam fil-baṭn","sakit perut","alam = nyeri · fī = di · baṭn = perut"],
+["هل عندك حساسية من أي دواء؟","hal ʿindak ḥassāsiyyah min ayy dawāʾ?","Alergi obat?","hal = penanda tanya · ʿindak = pada Anda · ḥassāsiyyah = alergi · ayy = apa pun · dawāʾ = obat"],
+["هل عندك أمراض مزمنة؟","hal ʿindak amrāḍ muzminah?","Ada penyakit kronis?","amrāḍ = penyakit-penyakit · muzminah = menahun"],
+["نحتاج إلى كرسي متحرك","naḥtāju ilā kursī mutaḥarrik","Kami butuh kursi roda","naḥtāju = kami butuh · ilā = kepada · kursī = kursi · mutaḥarrik = yang bergerak","ممكن كرسي متحرك؟","mumkin kursī mutaḥarrik?"]]},
+{id:7,t:"Heat stroke dan dehidrasi",d:"Dinginkan dulu, baru angkut",src:"Panduan §4, materi 8 Des",items:[
+["ضربة الحر","ḍarbat al-ḥarr","heat stroke","ḍarbah = pukulan · ḥarr = panas"],
+["إجهاد حراري","ijhād ḥarārī","heat exhaustion","ijhād = kelelahan karena beban · ḥarārī = akibat panas"],
+["جفاف","jafāf","dehidrasi","harfiah: kekeringan"],
+["ثلج","tsalj","es","tsalj = es / salju"],
+["هذا المريض عنده ضربة شمس","hādzā al-marīḍ ʿindah ḍarbat syams","Pasien ini kena heat stroke","hādzā = ini · marīḍ = pasien · ʿindah = ia punya · ḍarbat syams = sengatan matahari"],
+["نحتاج تبريد سريع","naḥtāj tabrīd sarīʿ","Kami perlu pendinginan cepat","naḥtāj = kami butuh · tabrīd = pendinginan · sarīʿ = cepat"],
+["اجلس في الظل","ijlis fiẓ-ẓill","Duduk di tempat teduh","ijlis = duduklah · fī = di · ẓill = naungan"],
+["اشرب ماء شوي شوي","isyrab māʾ syuway syuway","Minum air sedikit-sedikit","isyrab = minumlah · māʾ = air · syuway = sedikit (Saudi)"],
+["هو فاقد الوعي","huwa fāqid al-waʿy","Dia tidak sadar","huwa = dia (lk) · fāqid = kehilangan · waʿy = kesadaran"]]},
+{id:8,t:"Kegawatan jantung",d:"Nyeri dada, RJP, AED, dan jalṭah",src:"Panduan §5",items:[
+["ألم في الصدر","alam fiṣ-ṣadr","nyeri dada","alam = nyeri · fī = di · ṣadr = dada"],
+["جلطة قلبية","jalṭah qalbiyyah","serangan jantung","jalṭah = gumpalan · qalbiyyah = (dari) jantung"],
+["جلطة دماغية","jalṭah dimāghiyyah","stroke","jalṭah = gumpalan · dimāghiyyah = (dari) otak"],
+["سكتة قلبية","saktah qalbiyyah","henti jantung","saktah = diam mendadak · qalbiyyah = jantung"],
+["خفقان","khafaqān","berdebar","akar kh-f-q = berdetak, bergetar"],
+["عرق بارد","ʿaraq bārid","keringat dingin","ʿaraq = keringat · bārid = dingin"],
+["هل ينتشر الألم إلى الذراع اليسرى؟","hal yantasyir al-alam ilā adz-dzirāʿ al-yusrā?","Apakah nyerinya menjalar ke lengan kiri?","yantasyir = menyebar · alam = nyeri · ilā = ke · dzirāʿ = lengan · yusrā = kiri"],
+["امضغ حبة الأسبرين","imḍugh ḥabbat al-asbirīn","Kunyah tablet aspirin ini","imḍugh = kunyahlah · ḥabbah = butir/tablet · al-asbirīn = aspirin"],
+["هات جهاز الصدمات بسرعة","hāt jihāz aṣ-ṣadamāt bi-surʿah","Bawakan AED segera","hāt = bawakan (Saudi) · jihāz = alat · ṣadamāt = kejutan · bi-surʿah = dengan cepat"],
+["ابتعدوا، سأعطي صدمة","ibtaʿidū, sa-uʿṭī ṣadmah","Menjauh, saya akan memberi kejut","ibtaʿidū = menjauhlah (kalian) · sa- = akan · uʿṭī = saya memberi · ṣadmah = kejutan"],
+["إنعاش قلبي رئوي","inʿāsy qalbī riʾawī","RJP / CPR","inʿāsy = menghidupkan kembali · qalbī = jantung · riʾawī = paru"]]},
+{id:9,t:"Ambulans dan rujukan",d:"911/997, IGD, surat rujukan, rawat inap",src:"Panduan §6",items:[
+["نحتاج إلى سيارة إسعاف","naḥtāju ilā sayyārat isʿāf","Kami butuh ambulans","naḥtāju ilā = kami butuh · sayyārah = mobil · isʿāf = pertolongan darurat","ممكن سيارة إسعاف؟","mumkin sayyārah isʿāf?"],
+["اتصل بالإسعاف","ittaṣil bil-isʿāf","Panggil ambulans!","ittaṣil = hubungilah · bi- = dengan · isʿāf = ambulans"],
+["أين قسم الطوارئ؟","aina qism aṭ-ṭawāriʾ?","Di mana IGD?","aina = di mana · qism = bagian · ṭawāriʾ = keadaan darurat"],
+["المريض حاج إندونيسي","al-marīḍ ḥājj Indūnīsī","Pasien jemaah haji Indonesia","marīḍ = pasien · ḥājj = orang yang berhaji"],
+["هذا خطاب التحويل والتقرير الطبي","hādzā khiṭāb at-taḥwīl wat-taqrīr aṭ-ṭibbī","Ini surat rujukan dan laporan medisnya","khiṭāb = surat · taḥwīl = rujukan · taqrīr = laporan · ṭibbī = medis"],
+["أنا مرافقه","anā murāfiquh","Saya pendampingnya","anā = saya · murāfiq = pendamping · -uh = nya"],
+["هل يحتاج تنويم؟","hal yaḥtāj tanwīm?","Apakah perlu dirawat inap?","yaḥtāj = ia butuh · tanwīm = rawat inap"],
+["هذا رقم جوالي","hādzā raqm jawwālī","Ini nomor ponsel saya","hādzā = ini · raqm = nomor · jawwāl = ponsel · -ī = saya"]]}
+];
+const ITEMS={};UNITS.forEach(u=>u.items.forEach((a,i)=>{const id=`u${u.id}-${i}`;ITEMS[id]={id,unit:u.id,ar:a[0],tr:a[1],idn:a[2],w:a[3],har:a[4]||"",htr:a[5]||""}}));
+const PER=4;UNITS.forEach(u=>{u.lessons=[];for(let i=0;i<u.items.length;i+=PER)u.lessons.push(u.items.slice(i,i+PER).map((_,k)=>`u${u.id}-${i+k}`))});
+
+/* ===== Status tersimpan ===== */
+const KEY="nabd-v1";
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const dayDiff=(a,b)=>Math.round((new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5);
+let S={xp:0,streak:0,lastGoal:"",todayXp:0,xpDay:"",hearts:5,heartAt:Date.now(),goal:30,done:{},srs:{},showTr:true,ttsOk:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function tick(){
+  if(S.xpDay!==today()){S.xpDay=today();S.todayXp=0}
+  if(S.lastGoal&&dayDiff(S.lastGoal,today())>2)S.streak=0; /* satu hari jeda diperbolehkan */
+  while(S.hearts<5&&Date.now()-S.heartAt>=30*60e3){S.hearts++;S.heartAt+=30*60e3}
+  if(S.hearts>=5)S.heartAt=Date.now();
+}
+function addXp(n){tick();S.xp+=n;S.todayXp+=n;if(S.todayXp>=S.goal&&S.lastGoal!==today()){S.streak=(S.lastGoal&&dayDiff(S.lastGoal,today())<=2)?S.streak+1:1;S.lastGoal=today()}save();hud()}
+function srsMark(id,ok){const r=S.srs[id]||{n:0,ease:2.3,iv:0,due:today()};
+  if(ok){r.n++;r.iv=r.n===1?1:r.n===2?3:Math.round(r.iv*r.ease);r.ease=Math.min(2.8,r.ease+.05)}else{r.n=0;r.iv=0;r.ease=Math.max(1.3,r.ease-.2)}
+  const d=new Date();d.setDate(d.getDate()+r.iv);r.due=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;S.srs[id]=r}
+const dueIds=()=>Object.keys(S.srs).filter(id=>ITEMS[id]&&S.srs[id].due<=today());
+
+/* ===== util ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuf(a).slice(0,n);
+const wordsHtml=w=>`<ul class="words">${w.split(" · ").map(p=>{const[k,...v]=p.split(" = ");return `<li><b>${esc(k)}</b><span>${esc(v.join(" = ")||"")}</span></li>`}).join("")}</ul>`;
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+const ICON_SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>';
+
+/* ===== suara sintetis (label: bukan rekaman penutur asli) ===== */
+let arVoice=null;
+function loadVoices(){try{const v=speechSynthesis.getVoices();arVoice=v.find(x=>/^ar[-_]SA/i.test(x.lang))||v.find(x=>/^ar/i.test(x.lang))||null}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+function speak(text){try{if(!arVoice)loadVoices();if(!arVoice){toast("Suara Arab belum tersedia di perangkat ini. Rekaman penutur Hijazi menyusul di rilis 1.0.");return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=arVoice;u.lang=arVoice.lang;u.rate=.8;speechSynthesis.speak(u)}catch(e){toast("Audio tidak bisa diputar di sini.")}}
+
+/* ===== HUD dan navigasi ===== */
+function hud(){tick();$("#sStreak").textContent=S.streak;$("#sXp").textContent=S.xp;$("#sHearts").textContent=S.hearts}
+let tab="belajar";
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render()}));
+function render(){hud();document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",String(b.dataset.tab===tab)));
+  ({belajar:vLearn,ulang:vReview,kamus:vDict,profil:vProfile})[tab]();window.scrollTo(0,0)}
+
+const unitDone=u=>u.lessons.every((_,i)=>S.done[`${u.id}-${i}`]);
+const unitOpen=k=>true; /* prototipe: semua unit terbuka untuk uji coba; rilis 1.0 memakai checkpoint */
+function vLearn(){
+  const pct=Math.min(100,Math.round(S.todayXp/S.goal*100));
+  let h=`<section class="hero"><svg viewBox="0 0 120 120" class="beat" aria-hidden="true"><use href="#nabdi"/></svg><div><h1>Ahlan, petugas!</h1>
+  <div class="sub" style="margin:0">Target hari ini: ${S.todayXp} dari ${S.goal} XP</div><div class="goal" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></section>`;
+  const offs=[0,48,70,48,0,-48,-70,-48];let n=0;
+  UNITS.forEach((u,k)=>{const open=unitOpen(k);
+    h+=`<div class="unit ${open?"":"locked"}"><b>Unit ${u.id} · ${esc(u.t)}</b><span>${esc(u.d)}</span></div><div class="path">`;
+    u.lessons.forEach((_,i)=>{const key=`${u.id}-${i}`,done=S.done[key],prev=i===0?open:S.done[`${u.id}-${i-1}`],can=open&&(done||prev);
+      const ic=done?'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>':can?'<svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+      h+=`<button class="node ${done?"done":can?"":"locked"}" style="position:relative;left:${offs[n++%8]}px" data-u="${u.id}" data-l="${i}" ${can?"":"aria-disabled=true"} aria-label="Unit ${u.id} pelajaran ${i+1}${done?" selesai":can?"":" terkunci"}">${ic}</button>`});
+    h+=`</div>`});
+  h+=`<p class="note">Di prototipe ini semua unit terbuka agar bisa dicoba langsung. Prototipe MVP: 7 unit dari panduan frase dan materi MAI. Audio memakai suara sintetis perangkat sampai rekaman penutur Hijazi tersedia. Konten bertanda verifikasi belum dimasukkan.</p>`;
+  $("#view").innerHTML=h;
+  $("#view").querySelectorAll(".node").forEach(b=>b.addEventListener("click",()=>{if(b.classList.contains("locked")){toast("Selesaikan pelajaran sebelumnya dulu.");return}
+    const u=UNITS.find(x=>x.id==b.dataset.u);startLesson(u.lessons[+b.dataset.l],`${u.id}-${b.dataset.l}`)}));
+}
+function vReview(){const due=dueIds(),seen=Object.keys(S.srs).length;
+  $("#view").innerHTML=`<h1>Ulang hari ini</h1><p class="sub">Review berjarak: kata yang hampir lupa muncul lagi pada hari ke-1, 3, 7, lalu makin jarang.</p>
+  <div class="kpis"><div class="kpi"><b>${due.length}</b><span>jatuh tempo</span></div><div class="kpi"><b>${seen}</b><span>kata dipelajari</span></div><div class="kpi"><b>${S.hearts}</b><span>denyut</span></div></div>
+  <button class="btn" id="goRev" ${due.length?"":"disabled"}>${due.length?`Mulai review (${Math.min(due.length,10)} kartu)`:"Belum ada kartu jatuh tempo"}</button>
+  <p class="note">Jawaban benar di sesi review memulihkan 1 denyut.</p>`;
+  const b=$("#goRev");if(b)b.addEventListener("click",()=>startLesson(pick(due,10),null,true))}
+let dq="",du="all";
+function vDict(){
+  $("#view").innerHTML=`<h1>Kamus frase</h1><p class="sub">Rujuk cepat di lapangan. Cari dalam bahasa Indonesia, Arab, atau transliterasi.</p>
+  <input type="search" id="q" placeholder="mis. nyeri dada, isʿāf, ثلج" value="${esc(dq)}" aria-label="Cari frase">
+  <div class="chips" role="group" aria-label="Filter unit"><button class="chip" data-u="all" aria-pressed="${du==="all"}">Semua</button>${UNITS.map(u=>`<button class="chip" data-u="${u.id}" aria-pressed="${du==String(u.id)}">${esc(u.t)}</button>`).join("")}</div><div id="list"></div>`;
+  const list=()=>{const q=dq.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+    const r=Object.values(ITEMS).filter(it=>(du==="all"||String(it.unit)===du)&&(!q||[it.ar,it.har,it.tr,it.htr,it.idn].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(q)));
+    $("#list").innerHTML=r.length?r.map(it=>`<div class="card entry"><div class="row"><div style="flex:1"><div class="id">${esc(it.idn)}</div><div class="ar" lang="ar">${esc(it.ar)}</div><div class="tr">${esc(it.tr)}</div>${it.har?`<div class="tr">Hijazi: <span class="ar" lang="ar">${esc(it.har)}</span> · ${esc(it.htr)}</div>`:""}</div><button class="speak" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button></div><details><summary>Arti per kata</summary>${wordsHtml(it.w)}</details></div>`).join(""):`<p class="sub">Tidak ada frase yang cocok. Coba kata lain.</p>`;
+    $("#list").querySelectorAll("[data-say]").forEach(b=>b.addEventListener("click",()=>speak(b.dataset.say)))};
+  $("#q").addEventListener("input",e=>{dq=e.target.value;list()});
+  $("#view").querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{du=c.dataset.u;$("#view").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",String(x===c)));list()}));
+  list()}
+function vProfile(){const lessons=Object.keys(S.done).length,total=UNITS.reduce((a,u)=>a+u.lessons.length,0);
+  $("#view").innerHTML=`<h1>Profil belajar</h1><p class="sub">Kemajuan tersimpan di perangkat ini.</p>
+  <div class="kpis"><div class="kpi"><b>${S.streak}</b><span>hari streak</span></div><div class="kpi"><b>${S.xp}</b><span>XP total</span></div><div class="kpi"><b>${lessons}/${total}</b><span>pelajaran</span></div></div>
+  <div class="card"><h2>Target harian</h2><div class="chips" style="flex-wrap:wrap" role="group" aria-label="Target harian">${[[20,"Santai"],[30,"Rutin"],[50,"Serius"],[100,"Intensif"]].map(([v,l])=>`<button class="chip" data-g="${v}" aria-pressed="${S.goal===v}">${l} · ${v} XP</button>`).join("")}</div></div>
+  <div class="card"><button class="toggle ${S.showTr?"on":""}" id="trT" aria-pressed="${S.showTr}"><span class="sw"></span>Tampilkan transliterasi di soal</button></div>
+  <div class="card"><h2>Lencana</h2><p class="sub" style="margin:0">${[[unitDone(UNITS[4]),"Tim Pendingin (Unit 7)"],[unitDone(UNITS[5]),"Penjaga Ritme (Unit 8)"],[S.streak>=7,"Streak 7 hari"]].map(([ok,l])=>`${ok?"✔":"○"} ${l}`).join("<br>")}</p></div>
+  <button class="btn ghost" id="reset">Hapus kemajuan di perangkat ini</button>
+  <p class="note">Sumber konten: Panduan Frase Medis Arab Haji 2027 v0.2 dan materi Pelatihan Bahasa Arab PPIH 2027 oleh Markaz Al-Azhar Indonesia. Aplikasi ini alat bantu komunikasi, bukan pedoman tata laksana klinis.</p>
+  <div id="confirm"></div>`;
+  $("#view").querySelectorAll("[data-g]").forEach(c=>c.addEventListener("click",()=>{S.goal=+c.dataset.g;save();vProfile()}));
+  $("#trT").addEventListener("click",()=>{S.showTr=!S.showTr;save();vProfile()});
+  $("#reset").addEventListener("click",()=>{$("#confirm").innerHTML=`<div class="card"><p>Yakin menghapus semua XP, streak, dan kemajuan?</p><div class="row"><button class="btn red" id="yes">Hapus</button><button class="btn ghost" id="no">Batal</button></div></div>`;
+    $("#yes").addEventListener("click",()=>{const g=S.goal;S={xp:0,streak:0,lastGoal:"",todayXp:0,xpDay:"",hearts:5,heartAt:Date.now(),goal:g,done:{},srs:{},showTr:true};save();render()});
+    $("#no").addEventListener("click",()=>{$("#confirm").innerHTML=""})})}
+
+/* ===== Mesin pelajaran ===== */
+let L=null;
+function buildQs(ids,review){
+  const its=ids.map(i=>ITEMS[i]),pool=Object.values(ITEMS),qs=[];
+  const others=(it,n,f)=>pick(pool.filter(x=>x.id!==it.id&&f(x)!==f(it)),n);
+  its.forEach(it=>{
+    if(!review&&!S.srs[it.id])qs.push({k:"intro",it});
+    const kinds=["pilihArti","pilihArab"];
+    if(it.ar.split(" ").length>=3)kinds.push("susun");
+    if(it.har&&it.har!==it.ar)kinds.push("hijazi");
+    kinds.push("dengar");
+    const ks=review?pick(kinds,1):pick(kinds,2);
+    ks.forEach(k=>qs.push({k,it,opts:k==="hijazi"?shuf([it,...pick(pool.filter(x=>x.har&&x.id!==it.id&&x.har!==it.har),3)]):shuf([it,...others(it,3,x=>x.idn)])}))});
+  const out=review?shuf(qs):interleave(qs);
+  if(!review&&its.length>=3)out.push({k:"pasang",its:its.slice(0,4)});
+  return out}
+function interleave(qs){const intros=qs.filter(q=>q.k==="intro"),rest=shuf(qs.filter(q=>q.k!=="intro")),out=[];
+  intros.forEach(i=>{out.push(i);const idx=rest.findIndex(q=>q.it===i.it);if(idx>=0)out.push(rest.splice(idx,1)[0])});return out.concat(rest)}
+function startLesson(ids,key,review=false){tick();
+  if(S.hearts<=0&&!review){toast("Denyut habis. Kerjakan review untuk memulihkan, atau tunggu 30 menit.");tab="ulang";render();return}
+  L={qs:buildQs(ids,review),i:0,key,review,ok:0,bad:0,xp0:S.xp,ids};
+  const el=document.createElement("div");el.className="lesson"+(S.showTr?"":" hideTr");el.id="lesson";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pelajaran");
+  el.innerHTML=`<div class="lhead"><button class="x" id="quit" aria-label="Keluar">×</button><div class="bar"><i id="prog"></i></div><div class="stat"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="var(--red)"/></svg><span id="lh">${S.hearts}</span></div></div><div class="lbody" id="lb"></div><div class="foot" id="lf"><div></div></div>`;
+  document.body.appendChild(el);$("#quit").addEventListener("click",endLesson);showQ()}
+function endLesson(){const el=$("#lesson");if(el)el.remove();L=null;render()}
+function setFoot(state,html,label,fn){const f=$("#lf");f.className="foot"+(state?" "+state:"");f.firstElementChild.innerHTML=html+`<button class="btn ${state==="bad"?"red":""}" id="go" ${label?"":"disabled"}>${label||"Periksa"}</button>`;if(fn)$("#go").addEventListener("click",fn)}
+function promptHtml(it,showAr=true){return `<div class="prompt"><button class="speak" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button><div class="bubble">${showAr?`<div class="ar" lang="ar">${esc(it.ar)}</div><div class="tr">${esc(it.tr)}</div>`:`<div style="font-size:20px;font-weight:700">${esc(it.idn)}</div>`}</div></div>`}
+function bindSpeak(){$("#lb").querySelectorAll("[data-say]").forEach(b=>b.addEventListener("click",()=>speak(b.dataset.say)))}
+function showQ(){
+  if(L.i>=L.qs.length)return finish();
+  $("#prog").style.width=`${L.i/L.qs.length*100}%`;
+  const q=L.qs[L.i],it=q.it,lb=$("#lb");let sel=null;
+  if(q.k==="dengar"&&!arVoice){loadVoices();if(!arVoice)q.k="pilihArti"}
+  const check=(ok,right)=>grade(q,ok,right);
+  if(q.k==="intro"){
+    lb.innerHTML=`<div class="q">Kata baru</div><div class="intro"><button class="speak big" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button><span class="ar" lang="ar">${esc(it.ar)}</span><div class="tr" style="display:block">${esc(it.tr)}</div><div style="font-size:20px;font-weight:800;margin-top:6px">${esc(it.idn)}</div>${it.har?`<div class="tr" style="display:block;margin-top:6px">Hijazi: <span class="ar" lang="ar" style="font-size:22px">${esc(it.har)}</span> · ${esc(it.htr)}</div>`:""}${wordsHtml(it.w)}</div>`;
+    bindSpeak();setFoot("","", "Lanjut",()=>{srsMark(it.id,true);save();L.i++;showQ()});return}
+  if(q.k==="pilihArti"||q.k==="pilihArab"||q.k==="dengar"||q.k==="hijazi"){
+    let head,opts;
+    if(q.k==="pilihArti"){head=`<div class="q">Apa artinya?</div>${promptHtml(it)}`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}">${esc(o.idn)}</button>`)}
+    if(q.k==="pilihArab"){head=`<div class="q">Pilih bahasa Arabnya</div>${promptHtml(it,false)}`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}"><span class="ar" lang="ar">${esc(o.ar)}</span><span class="tr">${esc(o.tr)}</span></button>`)}
+    if(q.k==="dengar"){head=`<div class="q">Dengarkan, lalu pilih artinya</div><button class="speak big" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button>`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}">${esc(o.idn)}</button>`);setTimeout(()=>speak(it.ar),250)}
+    if(q.k==="hijazi"){head=`<div class="q">Apa bentuk Hijazi (lisan Saudi)-nya?</div><div class="prompt"><div class="bubble"><div class="tr" style="font-style:normal">Fusha · ${esc(it.idn)}</div><div class="ar" lang="ar">${esc(it.ar)}</div><div class="tr">${esc(it.tr)}</div></div></div>`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}"><span class="ar" lang="ar">${esc(o.har)}</span><span class="tr">${esc(o.htr)}</span></button>`)}
+    lb.innerHTML=head+`<div class="opts">${opts.join("")}</div>`;bindSpeak();
+    lb.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{lb.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");sel=b.dataset.id;setFoot("","","Periksa",()=>{
+      const ok=sel===it.id;lb.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.id===it.id)x.classList.add("good");else if(x.dataset.id===sel)x.classList.add("bad")});check(ok)})}));
+    setFoot("","",null);return}
+  if(q.k==="susun"){
+    const words=it.ar.split(" "),trw=it.tr.split(" "),same=trw.length===words.length,tiles=shuf(words.map((w,i)=>({w,i,t:same?trw[i]:""}))),pick=[];
+    lb.innerHTML=`<div class="q">Susun kalimat ini dalam bahasa Arab</div>${promptHtml(it,false)}<div class="tiles ans" id="ans" aria-label="Jawaban"></div><div class="tiles" id="bank">${tiles.map((t,k)=>`<button class="tile" data-k="${k}"><span class="ar" lang="ar">${esc(t.w)}</span><small>${esc(t.t)}</small></button>`).join("")}</div>`;bindSpeak();
+    const draw=()=>{$("#ans").innerHTML=pick.map((k,j)=>`<button class="tile" data-j="${j}"><span class="ar" lang="ar">${esc(tiles[k].w)}</span><small>${esc(tiles[k].t)}</small></button>`).join("");
+      $("#bank").querySelectorAll(".tile").forEach(b=>b.classList.toggle("used",pick.includes(+b.dataset.k)));
+      $("#ans").querySelectorAll(".tile").forEach(b=>b.addEventListener("click",()=>{pick.splice(+b.dataset.j,1);draw()}));
+      setFoot("","",pick.length?"Periksa":null,()=>{const ok=pick.map(k=>tiles[k].w).join(" ")===it.ar;lb.querySelectorAll(".tile").forEach(x=>x.disabled=true);check(ok)})};
+    $("#bank").querySelectorAll(".tile").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.k;if(!pick.includes(k)){pick.push(k);draw()}}));
+    draw();return}
+  if(q.k==="pasang"){
+    const L1=shuf(q.its),L2=shuf(q.its);let a=null,b=null,left=q.its.length,miss=false;
+    lb.innerHTML=`<div class="q">Pasangkan kata Arab dengan artinya</div><div class="match">${L1.map((x,i)=>`<button class="opt" data-s="a" data-id="${x.id}" style="grid-column:1;grid-row:${i+1}"><span class="ar" lang="ar">${esc(x.ar)}</span></button>`).join("")}${L2.map((x,i)=>`<button class="opt" data-s="b" data-id="${x.id}" style="grid-column:2;grid-row:${i+1}">${esc(x.idn)}</button>`).join("")}</div>`;
+    setFoot("","",null);
+    lb.querySelectorAll(".opt").forEach(btn=>btn.addEventListener("click",()=>{
+      if(btn.dataset.s==="a"){a=btn;if(arVoice)speak(ITEMS[btn.dataset.id].ar)}else b=btn;
+      lb.querySelectorAll(`.opt[data-s=${btn.dataset.s}]`).forEach(x=>x.setAttribute("aria-pressed",String(x===btn)));
+      if(a&&b){if(a.dataset.id===b.dataset.id){[a,b].forEach(x=>{x.classList.add("good");x.disabled=true;x.setAttribute("aria-pressed","false")});left--}
+        else{miss=true;const aa=a,bb=b;[aa,bb].forEach(x=>x.classList.add("bad"));setTimeout(()=>[aa,bb].forEach(x=>{x.classList.remove("bad");x.setAttribute("aria-pressed","false")}),600)}
+        a=b=null;if(!left)check(!miss,true)}}));return}
+}
+function grade(q,ok,isMatch){const it=q.it;
+  if(ok){L.ok++;if(it)srsMark(it.id,true);if(L.review&&S.hearts<5){S.hearts++}}
+  else{L.bad++;if(it){srsMark(it.id,false);L.qs.push({...q,opts:q.opts?shuf(q.opts):q.opts})}if(!L.review){if(S.hearts===5)S.heartAt=Date.now();S.hearts=Math.max(0,S.hearts-1)}}
+  save();$("#lh").textContent=S.hearts;
+  const ex=it?`<div class="fbx"><span class="ar" lang="ar">${esc(it.ar)}</span> · <i>${esc(it.tr)}</i> = ${esc(it.idn)}<br><small>${esc(it.w)}</small></div>`:`<div class="fbx">${isMatch&&!ok?"Ada pasangan yang keliru sebelum benar.":"Semua pasangan tepat."}</div>`;
+  if(!ok&&!L.review&&S.hearts<=0){setFoot("bad",`<div class="fb">Denyut habis</div>${ex}`,"Akhiri pelajaran",endLesson);return}
+  setFoot(ok?"good":"bad",`<div class="fb">${ok?pick(["Tepat!","Mantap!","Bagus sekali!","Mumtāz!"],1)[0]:"Belum tepat"}</div>${ex}`,"Lanjut",()=>{L.i++;showQ()})}
+function finish(){const acc=Math.round(L.ok/Math.max(1,L.ok+L.bad)*100);let gain=L.review?2*L.ok:10+(L.bad===0?5:0);
+  if(L.key)S.done[L.key]=true;addXp(gain);
+  $("#prog").style.width="100%";
+  $("#lb").innerHTML=`<div class="end"><svg viewBox="0 0 120 120" width="140" height="140" class="beat" aria-hidden="true"><use href="#nabdi"/></svg><h1>${L.review?"Review selesai":"Pelajaran selesai!"}</h1><p class="sub">${acc>=90?"Ritme Anda stabil. Nabdi bangga.":acc>=70?"Bagus. Kata yang keliru akan muncul lagi di review.":"Tidak apa-apa. Ulangi besok, ingatan menguat lewat pengulangan."}</p>
+  <div class="kpis"><div class="kpi"><b>+${gain}</b><span>XP</span></div><div class="kpi"><b>${acc}%</b><span>akurasi</span></div><div class="kpi"><b>${S.streak}</b><span>streak</span></div></div></div>`;
+  setFoot("","","Kembali ke jalur",endLesson)}
+
+try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+window.NABD={ITEMS,get L(){return L}};
+render();
+}
+</script>
+</body>
+</html>
