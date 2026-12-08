@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nabḍ Arab Medis</title>
-<meta name="claude:search" content="Aplikasi latihan bahasa Arab medis untuk petugas kesehatan haji, bergaya permainan belajar bahasa harian. Pengguna menyelesaikan pelajaran pendek berisi soal pilihan, susun kalimat, pasangkan kata, dan dengar audio, lalu mengumpulkan XP, streak, dan denyut. Ada peta unit, sesi review berjarak, dan kamus frase dengan teks Arab, transliterasi, dan arti per kata.">
+<meta name="claude:search" content="Aplikasi latihan bahasa Arab medis untuk petugas kesehatan haji, bergaya permainan belajar bahasa harian. Pengguna menyelesaikan pelajaran pendek berisi soal pilihan, susun kalimat, pasangkan kata, dan dengar audio, lalu mengumpulkan XP, streak, dan denyut. Ada tiga level, peta unit, sesi review berjarak, audio untuk setiap kalimat dan kata, serta kamus frase dengan teks Arab, transliterasi, dan arti per kata.">
 <meta name="theme-color" content="#0B4F6C">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -128,6 +128,13 @@ input[type=search]{width:100%;font:inherit;font-size:16px;padding:12px 14px;bord
 .entry .id{font-weight:700}
 .entry details{font-size:14px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin-top:18px}
+.w{cursor:pointer;border-radius:8px;padding:0 2px;transition:background .2s}.w:hover,.w.on{background:light-dark(#cfe6f0,#1d4c60)}
+.spk2{display:flex;flex-direction:column;gap:8px}.spkrow{display:flex;gap:12px;justify-content:center;margin:4px 0 14px}.spkrow .speak.big{margin:0}
+.speak.slow{background:var(--tealbg);color:var(--teal);border:2px solid var(--line)}.speak.slow svg{width:30px;height:24px}.speak.big.slow svg{width:52px;height:40px}
+.mini{border:0;background:var(--tealbg);color:var(--teal);width:40px;height:40px;border-radius:10px;display:inline-grid;place-items:center;vertical-align:middle}.mini svg{width:20px;height:20px}
+.hj{font-size:14px;color:var(--mute)}.hj .ar{font-size:22px;color:var(--ink)}
+.tip{font-size:12px;color:var(--mute);margin-top:2px}
+.lvl{margin:34px 0 6px;padding:12px 16px;border-radius:18px;background:var(--redbg);border-left:6px solid var(--red)}.lvl b{display:block;font-size:20px;color:var(--ink)}.lvl span{font-size:14px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
 .beat{animation:beat 1.2s ease-in-out infinite;transform-origin:50% 60%}
 @keyframes beat{0%,60%,100%{transform:scale(1)}20%{transform:scale(1.08)}40%{transform:scale(.97)}}
@@ -171,84 +178,13 @@ input[type=search]{width:100%;font:inherit;font-size:16px;padding:12px 14px;bord
   </defs>
 </svg>
 
+<script src="content.js"></script>
 <script>
 {
-/* ===== Konten: diambil dari Panduan Frase Medis Haji 2027 v0.2 dan materi MAI 26 Nov sampai 8 Des 2026 ===== */
-/* item: [arab, transliterasi, indonesia, arti per kata (a=b · c=d), hijazi arab, hijazi translit] */
-const UNITS=[
-{id:0,t:"Telinga Hijazi",d:"Kata tanya dan ungkapan Fusha ↔ 'Ammiyyah Saudi",src:"Pedoman 'Ammiyyah Saudi, 4 Des",items:[
-["ماذا","mādzā","apa","mādzā = apa (Fusha)","إيش","ēsy"],
-["أين","aina","di mana","aina = di mana (Fusha)","فين","fēn"],
-["متى","matā","kapan","matā = kapan (Fusha)","امتى","imta"],
-["كيف","kaifa","bagaimana","kaifa = bagaimana (Fusha)","كيف","kēf"],
-["الآن","al-ān","sekarang","al-ān = sekarang (Fusha)","دحين","daḥīn"],
-["نعم","naʿam","ya","naʿam = ya (Fusha)","إيوه","aiwah"],
-["حسنًا","ḥasanan","baik / oke","ḥasanan = baik (Fusha)","تمام","tamām"],
-["لا أفهم","lā afham","saya tidak paham","lā = tidak · afham = saya paham","ما أفهم","mā afham"]]},
-{id:1,t:"Sapaan dan perkenalan",d:"Membangun kepercayaan dalam tiga kalimat pertama",src:"Panduan §1, materi 26 Nov dan 4 Des",items:[
-["السلام عليكم","as-salāmu ʿalaikum","Assalamualaikum","as-salāmu = keselamatan · ʿalai- = atas · -kum = kalian"],
-["أنا طبيب من إندونيسيا","anā ṭabīb min Indūnīsiyā","Saya dokter dari Indonesia","anā = saya · ṭabīb = dokter · min = dari"],
-["أنا ممرض","anā mumarriḍ","Saya perawat","anā = saya · mumarriḍ = perawat (akar m-r-ḍ, sakit)"],
-["لا تخف","lā takhaf","Jangan takut","lā = jangan · takhaf = (engkau) takut"],
-["نحن هنا لمساعدتك","naḥnu hunā li-musāʿadatik","Kami di sini untuk membantu Anda","naḥnu = kami · hunā = di sini · li- = untuk · musāʿadah = bantuan · -ka = kamu"],
-["ما اسمك؟","mā ismuk?","Siapa nama Anda?","mā = apa · ism = nama · -ka = kamu","إيش اسمك؟","ēsy ismak?"],
-["كم عمرك؟","kam ʿumruk?","Berapa umur Anda?","kam = berapa · ʿumr = umur · -ka = kamu"],
-["أعد من فضلك","aʿid min faḍlik","Tolong ulangi","aʿid = ulangi · min faḍlik = dari kemurahanmu (= tolong)"]]},
-{id:4,t:"Triase dan tanda vital",d:"Perintah ke pasien dan istilah ABCDE",src:"Panduan §2",items:[
-["ما المشكلة؟","mā al-musykilah?","Apa keluhan Anda?","mā = apa · musykilah = masalah","إيش فيك؟","ēsy fīk?"],
-["افتح عينيك","iftaḥ ʿainaik","Buka mata Anda","iftaḥ = bukalah · ʿainain = dua mata · -ka = milikmu"],
-["اضغط على يدي","iḍghaṭ ʿalā yadī","Genggam tangan saya","iḍghaṭ = tekanlah · ʿalā = pada · yad = tangan · -ī = saya"],
-["خذ نفسًا عميقًا","khudz nafasan ʿamīqan","Tarik napas dalam","khudz = ambillah · nafas = napas · ʿamīq = dalam"],
-["أين الألم؟","aina al-alam?","Di mana sakitnya?","aina = di mana · alam = nyeri","فين الألم؟","fēn al-alam?"],
-["منذ متى؟","mundzu matā?","Sejak kapan?","mundzu = sejak · matā = kapan","من امتى؟","min imta?"],
-["لا تتحرك","lā tataḥarrak","Jangan bergerak","lā = jangan · tataḥarrak = (engkau) bergerak"],
-["ضغط الدم","ḍaghṭ ad-dam","tekanan darah","ḍaghṭ = tekanan · dam = darah"],
-["النبض","an-nabḍ","nadi","nabḍ = denyut"],
-["فاقد الوعي","fāqid al-waʿy","tidak sadar","fāqid = yang kehilangan · waʿy = kesadaran"]]},
-{id:5,t:"Keluhan dan pola kalimat",d:"ʿindī …, asyʿuru bi …, dan enam pola inti",src:"Review Percakapan 7 Des, Kesehatan 8 Des, Panduan §3",items:[
-["عندي صداع","ʿindī ṣudāʿ","Saya sakit kepala","ʿindī = pada saya (saya punya) · ṣudāʿ = sakit kepala"],
-["عنده حمى","ʿindahu ḥummā","Dia demam","ʿinda = pada · -hu = dia · ḥummā = demam","عنده حرارة","ʿandu ḥarārah"],
-["أشعر بالدوار","asyʿuru bid-duwār","Saya merasa pusing","asyʿuru = saya merasa · bi- = dengan · duwār = pusing","أحس بدوخة","aḥiss bi-dawkhah"],
-["ضيق تنفس","ḍīq tanaffus","sesak napas","ḍīq = sempit · tanaffus = bernapas"],
-["سعال","suʿāl","batuk","suʿāl = batuk","كحة","kuḥḥah"],
-["إسهال","ishāl","diare","akar s-h-l = mudah, lancar"],
-["ألم في البطن","alam fil-baṭn","sakit perut","alam = nyeri · fī = di · baṭn = perut"],
-["هل عندك حساسية من أي دواء؟","hal ʿindak ḥassāsiyyah min ayy dawāʾ?","Alergi obat?","hal = penanda tanya · ʿindak = pada Anda · ḥassāsiyyah = alergi · ayy = apa pun · dawāʾ = obat"],
-["هل عندك أمراض مزمنة؟","hal ʿindak amrāḍ muzminah?","Ada penyakit kronis?","amrāḍ = penyakit-penyakit · muzminah = menahun"],
-["نحتاج إلى كرسي متحرك","naḥtāju ilā kursī mutaḥarrik","Kami butuh kursi roda","naḥtāju = kami butuh · ilā = kepada · kursī = kursi · mutaḥarrik = yang bergerak","ممكن كرسي متحرك؟","mumkin kursī mutaḥarrik?"]]},
-{id:7,t:"Heat stroke dan dehidrasi",d:"Dinginkan dulu, baru angkut",src:"Panduan §4, materi 8 Des",items:[
-["ضربة الحر","ḍarbat al-ḥarr","heat stroke","ḍarbah = pukulan · ḥarr = panas"],
-["إجهاد حراري","ijhād ḥarārī","heat exhaustion","ijhād = kelelahan karena beban · ḥarārī = akibat panas"],
-["جفاف","jafāf","dehidrasi","harfiah: kekeringan"],
-["ثلج","tsalj","es","tsalj = es / salju"],
-["هذا المريض عنده ضربة شمس","hādzā al-marīḍ ʿindah ḍarbat syams","Pasien ini kena heat stroke","hādzā = ini · marīḍ = pasien · ʿindah = ia punya · ḍarbat syams = sengatan matahari"],
-["نحتاج تبريد سريع","naḥtāj tabrīd sarīʿ","Kami perlu pendinginan cepat","naḥtāj = kami butuh · tabrīd = pendinginan · sarīʿ = cepat"],
-["اجلس في الظل","ijlis fiẓ-ẓill","Duduk di tempat teduh","ijlis = duduklah · fī = di · ẓill = naungan"],
-["اشرب ماء شوي شوي","isyrab māʾ syuway syuway","Minum air sedikit-sedikit","isyrab = minumlah · māʾ = air · syuway = sedikit (Saudi)"],
-["هو فاقد الوعي","huwa fāqid al-waʿy","Dia tidak sadar","huwa = dia (lk) · fāqid = kehilangan · waʿy = kesadaran"]]},
-{id:8,t:"Kegawatan jantung",d:"Nyeri dada, RJP, AED, dan jalṭah",src:"Panduan §5",items:[
-["ألم في الصدر","alam fiṣ-ṣadr","nyeri dada","alam = nyeri · fī = di · ṣadr = dada"],
-["جلطة قلبية","jalṭah qalbiyyah","serangan jantung","jalṭah = gumpalan · qalbiyyah = (dari) jantung"],
-["جلطة دماغية","jalṭah dimāghiyyah","stroke","jalṭah = gumpalan · dimāghiyyah = (dari) otak"],
-["سكتة قلبية","saktah qalbiyyah","henti jantung","saktah = diam mendadak · qalbiyyah = jantung"],
-["خفقان","khafaqān","berdebar","akar kh-f-q = berdetak, bergetar"],
-["عرق بارد","ʿaraq bārid","keringat dingin","ʿaraq = keringat · bārid = dingin"],
-["هل ينتشر الألم إلى الذراع اليسرى؟","hal yantasyir al-alam ilā adz-dzirāʿ al-yusrā?","Apakah nyerinya menjalar ke lengan kiri?","yantasyir = menyebar · alam = nyeri · ilā = ke · dzirāʿ = lengan · yusrā = kiri"],
-["امضغ حبة الأسبرين","imḍugh ḥabbat al-asbirīn","Kunyah tablet aspirin ini","imḍugh = kunyahlah · ḥabbah = butir/tablet · al-asbirīn = aspirin"],
-["هات جهاز الصدمات بسرعة","hāt jihāz aṣ-ṣadamāt bi-surʿah","Bawakan AED segera","hāt = bawakan (Saudi) · jihāz = alat · ṣadamāt = kejutan · bi-surʿah = dengan cepat"],
-["ابتعدوا، سأعطي صدمة","ibtaʿidū, sa-uʿṭī ṣadmah","Menjauh, saya akan memberi kejut","ibtaʿidū = menjauhlah (kalian) · sa- = akan · uʿṭī = saya memberi · ṣadmah = kejutan"],
-["إنعاش قلبي رئوي","inʿāsy qalbī riʾawī","RJP / CPR","inʿāsy = menghidupkan kembali · qalbī = jantung · riʾawī = paru"]]},
-{id:9,t:"Ambulans dan rujukan",d:"911/997, IGD, surat rujukan, rawat inap",src:"Panduan §6",items:[
-["نحتاج إلى سيارة إسعاف","naḥtāju ilā sayyārat isʿāf","Kami butuh ambulans","naḥtāju ilā = kami butuh · sayyārah = mobil · isʿāf = pertolongan darurat","ممكن سيارة إسعاف؟","mumkin sayyārah isʿāf?"],
-["اتصل بالإسعاف","ittaṣil bil-isʿāf","Panggil ambulans!","ittaṣil = hubungilah · bi- = dengan · isʿāf = ambulans"],
-["أين قسم الطوارئ؟","aina qism aṭ-ṭawāriʾ?","Di mana IGD?","aina = di mana · qism = bagian · ṭawāriʾ = keadaan darurat"],
-["المريض حاج إندونيسي","al-marīḍ ḥājj Indūnīsī","Pasien jemaah haji Indonesia","marīḍ = pasien · ḥājj = orang yang berhaji"],
-["هذا خطاب التحويل والتقرير الطبي","hādzā khiṭāb at-taḥwīl wat-taqrīr aṭ-ṭibbī","Ini surat rujukan dan laporan medisnya","khiṭāb = surat · taḥwīl = rujukan · taqrīr = laporan · ṭibbī = medis"],
-["أنا مرافقه","anā murāfiquh","Saya pendampingnya","anā = saya · murāfiq = pendamping · -uh = nya"],
-["هل يحتاج تنويم؟","hal yaḥtāj tanwīm?","Apakah perlu dirawat inap?","yaḥtāj = ia butuh · tanwīm = rawat inap"],
-["هذا رقم جوالي","hādzā raqm jawwālī","Ini nomor ponsel saya","hādzā = ini · raqm = nomor · jawwāl = ponsel · -ī = saya"]]}
-];
-const ITEMS={};UNITS.forEach(u=>u.items.forEach((a,i)=>{const id=`u${u.id}-${i}`;ITEMS[id]={id,unit:u.id,ar:a[0],tr:a[1],idn:a[2],w:a[3],har:a[4]||"",htr:a[5]||""}}));
+/* ===== Konten: content.js (3 level) dari Panduan Frase Medis Haji 2027 dan materi MAI 26 Nov sampai 8 Des 2026 ===== */
+const C=window.NABD_CONTENT||{levels:[]};
+const LEVELS=C.levels,UNITS=[];LEVELS.forEach(lv=>lv.units.forEach(u=>{u.level=lv.n;UNITS.push(u)}));
+const ITEMS={};UNITS.forEach(u=>u.items.forEach((a,i)=>{const id=`u${u.id}-${i}`;ITEMS[id]={id,unit:u.id,level:u.level,ar:a[0],tr:a[1],idn:a[2],w:a[3],har:a[4]||"",htr:a[5]||""}}));
 const PER=4;UNITS.forEach(u=>{u.lessons=[];for(let i=0;i<u.items.length;i+=PER)u.lessons.push(u.items.slice(i,i+PER).map((_,k)=>`u${u.id}-${i+k}`))});
 
 /* ===== Status tersimpan ===== */
@@ -279,12 +215,24 @@ const wordsHtml=w=>`<ul class="words">${w.split(" · ").map(p=>{const[k,...v]=p.
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 const ICON_SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>';
 
-/* ===== suara sintetis (label: bukan rekaman penutur asli) ===== */
-let arVoice=null;
+/* ===== Suara: file audio per kalimat dan per kata (audio/l1-l3.json), cadangan suara perangkat ===== */
+const norm=t=>String(t).replace(/[\u060C\u061F?.!\u061B:"'()]/g," ").replace(/\s+/g," ").trim();
+const AUD={};
+[1,2,3].forEach(n=>{try{fetch(`audio/l${n}.json`).then(r=>r.ok?r.json():{}).then(j=>Object.assign(AUD,j)).catch(()=>{})}catch(e){}});
+let arVoice=null,cur=null;
 function loadVoices(){try{const v=speechSynthesis.getVoices();arVoice=v.find(x=>/^ar[-_]SA/i.test(x.lang))||v.find(x=>/^ar/i.test(x.lang))||null}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
-function speak(text){try{if(!arVoice)loadVoices();if(!arVoice){toast("Suara Arab belum tersedia di perangkat ini. Rekaman penutur Hijazi menyusul di rilis 1.0.");return}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=arVoice;u.lang=arVoice.lang;u.rate=.8;speechSynthesis.speak(u)}catch(e){toast("Audio tidak bisa diputar di sini.")}}
+const hasAudio=t=>!!AUD[norm(t)]||!!arVoice;
+function speak(text,rate=1){const b=AUD[norm(text)];
+  if(b){try{if(cur)cur.pause();cur=new Audio("data:audio/mpeg;base64,"+b);cur.playbackRate=rate;cur.play().catch(()=>{})}catch(e){}return}
+  try{if(!arVoice)loadVoices();if(!arVoice){toast("Suara belum termuat. Coba lagi sebentar.");return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=arVoice;u.lang=arVoice.lang;u.rate=.85*rate;speechSynthesis.speak(u)}catch(e){toast("Audio tidak bisa diputar di sini.")}}
+/* ketuk kata Arab mana pun untuk mendengarnya */
+const arHtml=t=>String(t).split(" ").map(w=>`<span class="w" data-say="${esc(w)}">${esc(w)}</span>`).join(" ");
+const ICON_SLOW='<svg viewBox="0 0 32 24" fill="currentColor"><path d="M6 16c0-5 4-9 9-9s9 4 9 9H6z"/><circle cx="27" cy="13" r="3"/><path d="M8 17h3v3H8zM19 17h3v3h-3z"/></svg>';
+const spk=(t,big)=>`<button class="speak${big?" big":""}" data-say="${esc(t)}" aria-label="Putar audio">${ICON_SPK}</button><button class="speak slow${big?" big":""}" data-say="${esc(t)}" data-rate="0.7" aria-label="Putar pelan">${ICON_SLOW}</button>`;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-say]");if(!t)return;speak(t.dataset.say,t.dataset.rate?+t.dataset.rate:1);
+  if(t.classList.contains("w")){t.classList.add("on");setTimeout(()=>t.classList.remove("on"),700)}});
 
 /* ===== HUD dan navigasi ===== */
 function hud(){tick();$("#sStreak").textContent=S.streak;$("#sXp").textContent=S.xp;$("#sHearts").textContent=S.hearts}
@@ -300,13 +248,15 @@ function vLearn(){
   let h=`<section class="hero"><svg viewBox="0 0 120 120" class="beat" aria-hidden="true"><use href="#nabdi"/></svg><div><h1>Ahlan, petugas!</h1>
   <div class="sub" style="margin:0">Target hari ini: ${S.todayXp} dari ${S.goal} XP</div><div class="goal" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div></section>`;
   const offs=[0,48,70,48,0,-48,-70,-48];let n=0;
+  let lastLv=0;
   UNITS.forEach((u,k)=>{const open=unitOpen(k);
+    if(u.level!==lastLv){lastLv=u.level;const lv=LEVELS.find(l=>l.n===u.level);h+=`<div class="lvl"><b>Level ${lv.n} · ${esc(lv.t)}</b><span>${esc(lv.d)}</span></div>`}
     h+=`<div class="unit ${open?"":"locked"}"><b>Unit ${u.id} · ${esc(u.t)}</b><span>${esc(u.d)}</span></div><div class="path">`;
     u.lessons.forEach((_,i)=>{const key=`${u.id}-${i}`,done=S.done[key],prev=i===0?open:S.done[`${u.id}-${i-1}`],can=open&&(done||prev);
       const ic=done?'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>':can?'<svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
       h+=`<button class="node ${done?"done":can?"":"locked"}" style="position:relative;left:${offs[n++%8]}px" data-u="${u.id}" data-l="${i}" ${can?"":"aria-disabled=true"} aria-label="Unit ${u.id} pelajaran ${i+1}${done?" selesai":can?"":" terkunci"}">${ic}</button>`});
     h+=`</div>`});
-  h+=`<p class="note">Di prototipe ini semua unit terbuka agar bisa dicoba langsung. Prototipe MVP: 7 unit dari panduan frase dan materi MAI. Audio memakai suara sintetis perangkat sampai rekaman penutur Hijazi tersedia. Konten bertanda verifikasi belum dimasukkan.</p>`;
+  h+=`<p class="note">3 level, ${UNITS.length} unit, ${Object.keys(ITEMS).length} kata dan kalimat dari panduan frase dan materi MAI. Semua unit terbuka agar bisa dicoba langsung. Setiap kalimat dan kata punya suara (suara sintetis Arab); ketuk kata Arab untuk mendengar per kata. Rekaman penutur Hijazi menyusul.</p>`;
   $("#view").innerHTML=h;
   $("#view").querySelectorAll(".node").forEach(b=>b.addEventListener("click",()=>{if(b.classList.contains("locked")){toast("Selesaikan pelajaran sebelumnya dulu.");return}
     const u=UNITS.find(x=>x.id==b.dataset.u);startLesson(u.lessons[+b.dataset.l],`${u.id}-${b.dataset.l}`)}));
@@ -320,12 +270,12 @@ function vReview(){const due=dueIds(),seen=Object.keys(S.srs).length;
 let dq="",du="all";
 function vDict(){
   $("#view").innerHTML=`<h1>Kamus frase</h1><p class="sub">Rujuk cepat di lapangan. Cari dalam bahasa Indonesia, Arab, atau transliterasi.</p>
-  <input type="search" id="q" placeholder="mis. nyeri dada, isʿāf, ثلج" value="${esc(dq)}" aria-label="Cari frase">
-  <div class="chips" role="group" aria-label="Filter unit"><button class="chip" data-u="all" aria-pressed="${du==="all"}">Semua</button>${UNITS.map(u=>`<button class="chip" data-u="${u.id}" aria-pressed="${du==String(u.id)}">${esc(u.t)}</button>`).join("")}</div><div id="list"></div>`;
+  <input type="search" id="q" placeholder="mis. nyeri dada, isʿāf, ثلج, bus" value="${esc(dq)}" aria-label="Cari frase">
+  <div class="chips" style="flex-wrap:wrap" role="group" aria-label="Filter level"><button class="chip" data-u="all" aria-pressed="${du==="all"}">Semua</button>${LEVELS.map(l=>`<button class="chip" data-u="L${l.n}" aria-pressed="${du==="L"+l.n}">Level ${l.n} · ${esc(l.t)}</button>`).join("")}</div><div id="list"></div>`;
   const list=()=>{const q=dq.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
-    const r=Object.values(ITEMS).filter(it=>(du==="all"||String(it.unit)===du)&&(!q||[it.ar,it.har,it.tr,it.htr,it.idn].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(q)));
-    $("#list").innerHTML=r.length?r.map(it=>`<div class="card entry"><div class="row"><div style="flex:1"><div class="id">${esc(it.idn)}</div><div class="ar" lang="ar">${esc(it.ar)}</div><div class="tr">${esc(it.tr)}</div>${it.har?`<div class="tr">Hijazi: <span class="ar" lang="ar">${esc(it.har)}</span> · ${esc(it.htr)}</div>`:""}</div><button class="speak" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button></div><details><summary>Arti per kata</summary>${wordsHtml(it.w)}</details></div>`).join(""):`<p class="sub">Tidak ada frase yang cocok. Coba kata lain.</p>`;
-    $("#list").querySelectorAll("[data-say]").forEach(b=>b.addEventListener("click",()=>speak(b.dataset.say)))};
+    const r=Object.values(ITEMS).filter(it=>(du==="all"||"L"+it.level===du)&&(!q||[it.ar,it.har,it.tr,it.htr,it.idn].join(" ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(q)));
+    $("#list").innerHTML=r.length?r.map(it=>`<div class="card entry"><div class="row"><div style="flex:1"><div class="id">${esc(it.idn)}</div><div class="ar" lang="ar">${arHtml(it.ar)}</div><div class="tr">${esc(it.tr)}</div>${it.har?`<div class="hj">Hijazi: <span class="ar" lang="ar">${arHtml(it.har)}</span> <button class="mini" data-say="${esc(it.har)}" aria-label="Putar versi Hijazi">${ICON_SPK}</button><br><i>${esc(it.htr)}</i></div>`:""}</div><div class="spk2">${spk(it.ar)}</div></div><details><summary>Arti per kata</summary>${wordsHtml(it.w)}</details></div>`).join(""):`<p class="sub">Tidak ada frase yang cocok. Coba kata lain.</p>`;
+  };
   $("#q").addEventListener("input",e=>{dq=e.target.value;list()});
   $("#view").querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{du=c.dataset.u;$("#view").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",String(x===c)));list()}));
   list()}
@@ -334,7 +284,7 @@ function vProfile(){const lessons=Object.keys(S.done).length,total=UNITS.reduce(
   <div class="kpis"><div class="kpi"><b>${S.streak}</b><span>hari streak</span></div><div class="kpi"><b>${S.xp}</b><span>XP total</span></div><div class="kpi"><b>${lessons}/${total}</b><span>pelajaran</span></div></div>
   <div class="card"><h2>Target harian</h2><div class="chips" style="flex-wrap:wrap" role="group" aria-label="Target harian">${[[20,"Santai"],[30,"Rutin"],[50,"Serius"],[100,"Intensif"]].map(([v,l])=>`<button class="chip" data-g="${v}" aria-pressed="${S.goal===v}">${l} · ${v} XP</button>`).join("")}</div></div>
   <div class="card"><button class="toggle ${S.showTr?"on":""}" id="trT" aria-pressed="${S.showTr}"><span class="sw"></span>Tampilkan transliterasi di soal</button></div>
-  <div class="card"><h2>Lencana</h2><p class="sub" style="margin:0">${[[unitDone(UNITS[4]),"Tim Pendingin (Unit 7)"],[unitDone(UNITS[5]),"Penjaga Ritme (Unit 8)"],[S.streak>=7,"Streak 7 hari"]].map(([ok,l])=>`${ok?"✔":"○"} ${l}`).join("<br>")}</p></div>
+  <div class="card"><h2>Lencana</h2><p class="sub" style="margin:0">${[[unitDone(UNITS.find(u=>u.id===7)),"Tim Pendingin (Unit 7)"],[unitDone(UNITS.find(u=>u.id===8)),"Penjaga Ritme (Unit 8)"],[UNITS.filter(u=>u.level===2).every(unitDone),"Lulus Level 2"],[UNITS.filter(u=>u.level===3).every(unitDone),"Siap Lapangan (Level 3)"],[S.streak>=7,"Streak 7 hari"]].map(([ok,l])=>`${ok?"✔":"○"} ${l}`).join("<br>")}</p></div>
   <button class="btn ghost" id="reset">Hapus kemajuan di perangkat ini</button>
   <p class="note">Sumber konten: Panduan Frase Medis Arab Haji 2027 v0.2 dan materi Pelatihan Bahasa Arab PPIH 2027 oleh Markaz Al-Azhar Indonesia. Aplikasi ini alat bantu komunikasi, bukan pedoman tata laksana klinis.</p>
   <div id="confirm"></div>`;
@@ -352,7 +302,7 @@ function buildQs(ids,review){
   its.forEach(it=>{
     if(!review&&!S.srs[it.id])qs.push({k:"intro",it});
     const kinds=["pilihArti","pilihArab"];
-    if(it.ar.split(" ").length>=3)kinds.push("susun");
+    {const n=it.ar.split(" ").length;if(n>=3&&n<=8)kinds.push("susun")}
     if(it.har&&it.har!==it.ar)kinds.push("hijazi");
     kinds.push("dengar");
     const ks=review?pick(kinds,1):pick(kinds,2);
@@ -365,35 +315,35 @@ function interleave(qs){const intros=qs.filter(q=>q.k==="intro"),rest=shuf(qs.fi
 function startLesson(ids,key,review=false){tick();
   if(S.hearts<=0&&!review){toast("Denyut habis. Kerjakan review untuk memulihkan, atau tunggu 30 menit.");tab="ulang";render();return}
   L={qs:buildQs(ids,review),i:0,key,review,ok:0,bad:0,xp0:S.xp,ids};
-  const el=document.createElement("div");el.className="lesson"+(S.showTr?"":" hideTr");el.id="lesson";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pelajaran");
+  const lv=(ITEMS[ids[0]]||{}).level;const el=document.createElement("div");el.className="lesson"+(S.showTr&&lv!==3?"":" hideTr");el.id="lesson";el.setAttribute("role","dialog");el.setAttribute("aria-label","Pelajaran");
   el.innerHTML=`<div class="lhead"><button class="x" id="quit" aria-label="Keluar">×</button><div class="bar"><i id="prog"></i></div><div class="stat"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="var(--red)"/></svg><span id="lh">${S.hearts}</span></div></div><div class="lbody" id="lb"></div><div class="foot" id="lf"><div></div></div>`;
   document.body.appendChild(el);$("#quit").addEventListener("click",endLesson);showQ()}
 function endLesson(){const el=$("#lesson");if(el)el.remove();L=null;render()}
 function setFoot(state,html,label,fn){const f=$("#lf");f.className="foot"+(state?" "+state:"");f.firstElementChild.innerHTML=html+`<button class="btn ${state==="bad"?"red":""}" id="go" ${label?"":"disabled"}>${label||"Periksa"}</button>`;if(fn)$("#go").addEventListener("click",fn)}
-function promptHtml(it,showAr=true){return `<div class="prompt"><button class="speak" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button><div class="bubble">${showAr?`<div class="ar" lang="ar">${esc(it.ar)}</div><div class="tr">${esc(it.tr)}</div>`:`<div style="font-size:20px;font-weight:700">${esc(it.idn)}</div>`}</div></div>`}
-function bindSpeak(){$("#lb").querySelectorAll("[data-say]").forEach(b=>b.addEventListener("click",()=>speak(b.dataset.say)))}
+function promptHtml(it,showAr=true){return showAr?`<div class="prompt"><div class="spk2">${spk(it.ar)}</div><div class="bubble"><div class="ar" lang="ar">${arHtml(it.ar)}</div><div class="tr">${esc(it.tr)}</div></div></div>`:`<div class="prompt"><div class="bubble"><div style="font-size:20px;font-weight:700">${esc(it.idn)}</div></div></div>`}
+function bindSpeak(){}
 function showQ(){
   if(L.i>=L.qs.length)return finish();
   $("#prog").style.width=`${L.i/L.qs.length*100}%`;
   const q=L.qs[L.i],it=q.it,lb=$("#lb");let sel=null;
-  if(q.k==="dengar"&&!arVoice){loadVoices();if(!arVoice)q.k="pilihArti"}
+  if(q.k==="dengar"&&!hasAudio(it.ar)){loadVoices();if(!hasAudio(it.ar))q.k="pilihArti"}
   const check=(ok,right)=>grade(q,ok,right);
   if(q.k==="intro"){
-    lb.innerHTML=`<div class="q">Kata baru</div><div class="intro"><button class="speak big" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button><span class="ar" lang="ar">${esc(it.ar)}</span><div class="tr" style="display:block">${esc(it.tr)}</div><div style="font-size:20px;font-weight:800;margin-top:6px">${esc(it.idn)}</div>${it.har?`<div class="tr" style="display:block;margin-top:6px">Hijazi: <span class="ar" lang="ar" style="font-size:22px">${esc(it.har)}</span> · ${esc(it.htr)}</div>`:""}${wordsHtml(it.w)}</div>`;
+    lb.innerHTML=`<div class="q">Kata baru</div><div class="intro"><div class="spkrow">${spk(it.ar,true)}</div><span class="ar" lang="ar"${it.ar.length>28?' style="font-size:30px"':''}>${arHtml(it.ar)}</span><div class="tip">Ketuk kata Arab untuk mendengar per kata</div><div class="tr" style="display:block">${esc(it.tr)}</div><div style="font-size:20px;font-weight:800;margin-top:6px">${esc(it.idn)}</div>${it.har?`<div class="hj" style="margin-top:8px">Hijazi: <span class="ar" lang="ar" style="font-size:24px">${arHtml(it.har)}</span> <button class="mini" data-say="${esc(it.har)}" aria-label="Putar versi Hijazi">${ICON_SPK}</button><br><i>${esc(it.htr)}</i></div>`:""}${wordsHtml(it.w)}</div>`;
     bindSpeak();setFoot("","", "Lanjut",()=>{srsMark(it.id,true);save();L.i++;showQ()});return}
   if(q.k==="pilihArti"||q.k==="pilihArab"||q.k==="dengar"||q.k==="hijazi"){
     let head,opts;
     if(q.k==="pilihArti"){head=`<div class="q">Apa artinya?</div>${promptHtml(it)}`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}">${esc(o.idn)}</button>`)}
     if(q.k==="pilihArab"){head=`<div class="q">Pilih bahasa Arabnya</div>${promptHtml(it,false)}`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}"><span class="ar" lang="ar">${esc(o.ar)}</span><span class="tr">${esc(o.tr)}</span></button>`)}
-    if(q.k==="dengar"){head=`<div class="q">Dengarkan, lalu pilih artinya</div><button class="speak big" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button>`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}">${esc(o.idn)}</button>`);setTimeout(()=>speak(it.ar),250)}
-    if(q.k==="hijazi"){head=`<div class="q">Apa bentuk Hijazi (lisan Saudi)-nya?</div><div class="prompt"><div class="bubble"><div class="tr" style="font-style:normal">Fusha · ${esc(it.idn)}</div><div class="ar" lang="ar">${esc(it.ar)}</div><div class="tr">${esc(it.tr)}</div></div></div>`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}"><span class="ar" lang="ar">${esc(o.har)}</span><span class="tr">${esc(o.htr)}</span></button>`)}
+    if(q.k==="dengar"){head=`<div class="q">Dengarkan, lalu pilih artinya</div><div class="spkrow">${spk(it.ar,true)}</div>`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}">${esc(o.idn)}</button>`);setTimeout(()=>speak(it.ar),250)}
+    if(q.k==="hijazi"){head=`<div class="q">Apa bentuk Hijazi (lisan Saudi)-nya?</div><div class="prompt"><div class="bubble"><div class="tr" style="font-style:normal">Fusha · ${esc(it.idn)}</div><div class="ar" lang="ar">${arHtml(it.ar)}</div><div class="tr">${esc(it.tr)}</div></div></div>`;opts=q.opts.map(o=>`<button class="opt" data-id="${o.id}"><span class="ar" lang="ar">${esc(o.har)}</span><span class="tr">${esc(o.htr)}</span></button>`)}
     lb.innerHTML=head+`<div class="opts">${opts.join("")}</div>`;bindSpeak();
     lb.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{lb.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");sel=b.dataset.id;setFoot("","","Periksa",()=>{
       const ok=sel===it.id;lb.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.id===it.id)x.classList.add("good");else if(x.dataset.id===sel)x.classList.add("bad")});check(ok)})}));
     setFoot("","",null);return}
   if(q.k==="susun"){
     const words=it.ar.split(" "),trw=it.tr.split(" "),same=trw.length===words.length,tiles=shuf(words.map((w,i)=>({w,i,t:same?trw[i]:""}))),pick=[];
-    lb.innerHTML=`<div class="q">Susun kalimat ini dalam bahasa Arab</div>${promptHtml(it,false)}<div class="tiles ans" id="ans" aria-label="Jawaban"></div><div class="tiles" id="bank">${tiles.map((t,k)=>`<button class="tile" data-k="${k}"><span class="ar" lang="ar">${esc(t.w)}</span><small>${esc(t.t)}</small></button>`).join("")}</div>`;bindSpeak();
+    lb.innerHTML=`<div class="q">Susun kalimat ini dalam bahasa Arab</div>${promptHtml(it,false)}<div class="tiles ans" id="ans" aria-label="Jawaban"></div><div class="tiles" id="bank">${tiles.map((t,k)=>`<button class="tile" data-k="${k}" data-say="${esc(t.w)}"><span class="ar" lang="ar">${esc(t.w)}</span><small>${esc(t.t)}</small></button>`).join("")}</div>`;bindSpeak();
     const draw=()=>{$("#ans").innerHTML=pick.map((k,j)=>`<button class="tile" data-j="${j}"><span class="ar" lang="ar">${esc(tiles[k].w)}</span><small>${esc(tiles[k].t)}</small></button>`).join("");
       $("#bank").querySelectorAll(".tile").forEach(b=>b.classList.toggle("used",pick.includes(+b.dataset.k)));
       $("#ans").querySelectorAll(".tile").forEach(b=>b.addEventListener("click",()=>{pick.splice(+b.dataset.j,1);draw()}));
@@ -405,7 +355,7 @@ function showQ(){
     lb.innerHTML=`<div class="q">Pasangkan kata Arab dengan artinya</div><div class="match">${L1.map((x,i)=>`<button class="opt" data-s="a" data-id="${x.id}" style="grid-column:1;grid-row:${i+1}"><span class="ar" lang="ar">${esc(x.ar)}</span></button>`).join("")}${L2.map((x,i)=>`<button class="opt" data-s="b" data-id="${x.id}" style="grid-column:2;grid-row:${i+1}">${esc(x.idn)}</button>`).join("")}</div>`;
     setFoot("","",null);
     lb.querySelectorAll(".opt").forEach(btn=>btn.addEventListener("click",()=>{
-      if(btn.dataset.s==="a"){a=btn;if(arVoice)speak(ITEMS[btn.dataset.id].ar)}else b=btn;
+      if(btn.dataset.s==="a"){a=btn;if(hasAudio(ITEMS[btn.dataset.id].ar))speak(ITEMS[btn.dataset.id].ar)}else b=btn;
       lb.querySelectorAll(`.opt[data-s=${btn.dataset.s}]`).forEach(x=>x.setAttribute("aria-pressed",String(x===btn)));
       if(a&&b){if(a.dataset.id===b.dataset.id){[a,b].forEach(x=>{x.classList.add("good");x.disabled=true;x.setAttribute("aria-pressed","false")});left--}
         else{miss=true;const aa=a,bb=b;[aa,bb].forEach(x=>x.classList.add("bad"));setTimeout(()=>[aa,bb].forEach(x=>{x.classList.remove("bad");x.setAttribute("aria-pressed","false")}),600)}
@@ -415,7 +365,7 @@ function grade(q,ok,isMatch){const it=q.it;
   if(ok){L.ok++;if(it)srsMark(it.id,true);if(L.review&&S.hearts<5){S.hearts++}}
   else{L.bad++;if(it){srsMark(it.id,false);L.qs.push({...q,opts:q.opts?shuf(q.opts):q.opts})}if(!L.review){if(S.hearts===5)S.heartAt=Date.now();S.hearts=Math.max(0,S.hearts-1)}}
   save();$("#lh").textContent=S.hearts;
-  const ex=it?`<div class="fbx"><span class="ar" lang="ar">${esc(it.ar)}</span> · <i>${esc(it.tr)}</i> = ${esc(it.idn)}<br><small>${esc(it.w)}</small></div>`:`<div class="fbx">${isMatch&&!ok?"Ada pasangan yang keliru sebelum benar.":"Semua pasangan tepat."}</div>`;
+  const ex=it?`<div class="fbx"><div class="row"><span class="ar" lang="ar" style="flex:1">${arHtml(it.ar)}</span><button class="mini" data-say="${esc(it.ar)}" aria-label="Putar audio">${ICON_SPK}</button></div><i>${esc(it.tr)}</i> = ${esc(it.idn)}<br><small>${esc(it.w)}</small></div>`:`<div class="fbx">${isMatch&&!ok?"Ada pasangan yang keliru sebelum benar.":"Semua pasangan tepat."}</div>`;
   if(!ok&&!L.review&&S.hearts<=0){setFoot("bad",`<div class="fb">Denyut habis</div>${ex}`,"Akhiri pelajaran",endLesson);return}
   setFoot(ok?"good":"bad",`<div class="fb">${ok?pick(["Tepat!","Mantap!","Bagus sekali!","Mumtāz!"],1)[0]:"Belum tepat"}</div>${ex}`,"Lanjut",()=>{L.i++;showQ()})}
 function finish(){const acc=Math.round(L.ok/Math.max(1,L.ok+L.bad)*100);let gain=L.review?2*L.ok:10+(L.bad===0?5:0);

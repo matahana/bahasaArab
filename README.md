@@ -17,5 +17,8 @@ Pasang folder `www/` di hosting HTTPS (mis. GitHub Pages atau Netlify), lalu mas
 ## Catatan distribusi di Indonesia
 Sejak 30 September 2026, perangkat Android bersertifikat di Indonesia hanya memasang aplikasi dari pengembang yang identitasnya terverifikasi Google. Akun distribusi terbatas gratis hanya untuk 50 perangkat. Untuk seluruh petugas PPIH, terbitkan lewat akun Play Console terverifikasi (institusi atau pemilik proyek).
 
-## Memperbarui konten
-Edit `www/index.html` (array `UNITS`), jalankan `npx cap sync android`, lalu build ulang.
+## Memperbarui konten dan suara
+1. Edit `tools/content.py` (3 level, setiap item: Arab berharakat, transliterasi, arti, arti per kata, versi Hijazi).
+2. `python3 tools/content.py www/content.js`
+3. `python3 tools/tts.py` lalu salin `build/audio/*.json` ke `www/audio/` (suara sintetis Arab untuk setiap kalimat, versi Hijazi, dan tiap kata).
+4. Push ke `main`: APK dibangun ulang otomatis.
